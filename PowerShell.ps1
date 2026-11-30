@@ -1,10 +1,16 @@
+# ВАЖНО: упрощённая миграция Custom Manga Title не поддерживает старые
+# базы, в которых user_custom_title уже существует, но миграция 21.sqm
+# ещё не была отмечена как выполненная. Повторное добавление столбца
+# приведёт к ошибке. Перед сборкой personal/mihon-mod необходимо отдельно
+# адаптировать миграции под историю схемы этой базы.
+
 # ============================================================
 # ANDROID DEVELOPMENT SHELL
 # Project-specific configuration
 # ============================================================
 
 # Project name (display only)
-$ProjectName = "Mihon Custom Title"
+$ProjectName = "Mihon Mod"
 
 # Java / JDK
 $JavaHome = "C:\Program Files\Android\Android Studio\jbr"
@@ -38,6 +44,11 @@ try {
 
     # Configure encoding for data piped to native applications.
     $OutputEncoding = $Utf8Encoding
+	
+	# Make PowerShell read text files as UTF-8 by default.
+    $PSDefaultParameterValues['Get-Content:Encoding'] = 'UTF8'
+    $PSDefaultParameterValues['Set-Content:Encoding'] = 'UTF8'
+    $PSDefaultParameterValues['Add-Content:Encoding'] = 'UTF8'
 
     # ============================================================
 

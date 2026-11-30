@@ -52,7 +52,10 @@ object DatabaseBindings {
             ),
             // Runs before the driver compares the schema version, and onOpen once the schema is ready
             onConfigure = {
-                val version = executePragmaQuery("user_version", { QueryResult.Value(it.apply { next() }.getLong(0)) })
+                val version = executePragmaQuery(
+                    "user_version",
+                    { QueryResult.Value(it.apply { next() }.getLong(0)) },
+                )
                 databaseRepository.isMigrating.value = version in 1..<Database.Schema.version
             },
             onOpen = {
