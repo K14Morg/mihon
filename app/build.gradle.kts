@@ -7,6 +7,7 @@ import mihon.gradle.getLatestCommitCount
 import mihon.gradle.getLatestCommitSha
 import mihon.gradle.getLatestCommitTime
 import mihon.gradle.tasks.ReplaceShortcutsPlaceholderTask
+import java.io.File
 import java.io.FileInputStream
 import java.util.Properties
 
@@ -126,9 +127,9 @@ android {
     splits {
         abi {
             isEnable = true
-            isUniversalApk = true
             reset()
-            include("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
+            include("arm64-v8a")
+            isUniversalApk = false
         }
     }
 
@@ -414,8 +415,27 @@ fun ApplicationVariant.buildConfigField(type: String, name: String, value: Provi
     buildConfigFields?.put(name, value.map { BuildConfigField(type, it, null) })
 }
 
+val personalBuildCounterFile = layout.projectDirectory.file("../.build-counter").asFile
+
+val lastPersonalBuildNumber = personalBuildCounterFile
+    .takeIf { it.isFile }
+    ?.readLines()
+    ?.firstOrNull { it.trim().matches(Regex("""\d+""")) }
+    ?.trim()
+    ?.toIntOrNull()
+    ?: 0
+
+val personalBuildNumber = lastPersonalBuildNumber + 1
 androidComponents {
     onVariants { variant ->
+        if (variant.buildType == "debug") {
+            variant.outputs.forEach { output ->
+                val originalFileName = output.outputFileName.get()
+                output.outputFileName.set(
+                    originalFileName.removeSuffix(".apk") + "-build-${personalBuildNumber.toString().padStart(3, '0')}.apk",
+                )
+            }
+        }
         val isUnstableBuild = variant.buildType == "debug" || variant.buildType == "nightly"
         val buildTime = if (isUnstableBuild) currentTime else latestCommitTime
 
@@ -448,5 +468,24 @@ androidComponents {
         // Only excluding in standard flavor because this breaks
         // Layout Inspector's Compose tree
         it.packaging.resources.excludes.add("META-INF/*.version")
+    }
+}
+tasks.configureEach {
+    if (name.startsWith("assemble")) {
+        val counterPath = personalBuildCounterFile.absolutePath
+        val numberToSave = personalBuildNumber
+
+        doLast {
+            File(counterPath).writeText(
+                """
+                # Personal APK build counter.
+                # Stores the number of the last successfully completed APK build.
+                # All APK variants and ABI outputs from one Gradle invocation share one number.
+                $numberToSave
+                """.trimIndent() + "\n",
+            )
+
+            logger.lifecycle("Personal APK build number saved: $numberToSave")
+        }
     }
 }

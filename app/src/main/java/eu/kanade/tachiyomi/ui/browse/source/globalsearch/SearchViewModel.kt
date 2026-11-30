@@ -8,6 +8,7 @@ import androidx.lifecycle.viewModelScope
 import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.tachiyomi.extension.ExtensionManager
 import eu.kanade.tachiyomi.source.Source
+import eu.kanade.tachiyomi.util.system.LocaleHelper
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -63,7 +64,16 @@ abstract class SearchViewModel(
         compareBy<Source>(
             { (map[it] as? SearchItemResult.Success)?.isEmpty ?: true },
             { "${it.id}" !in pinnedSources },
-            { "${it.name.lowercase()} (${it.lang})" },
+            {
+                when (it.lang) {
+                    "ru" -> 0
+                    "en" -> 1
+                    else -> 2
+                }
+            },
+            { LocaleHelper.getLocalizedDisplayName(it.lang).lowercase() },
+            { it.name.lowercase() },
+            { it.id },
         )
     }
 
